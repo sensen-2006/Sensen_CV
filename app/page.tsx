@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- vinext serves local portfolio assets directly; its local image optimizer requires a production-only ASSETS binding. */
 
 import { useEffect, useState } from "react";
+import WorkCollection, { TeachingFeature } from "./work-collection";
+import { recentExperiences } from "./portfolio-data";
 
 const projects = [
   {
@@ -260,7 +262,7 @@ export default function Home() {
                   我的工作横跨财务与商业分析、内容策划、视频制作、项目运营和网页产品。比起掌握某一种孤立工具，我更关注如何理解真实需求、组织复杂信息，并把想法推进为能够被看见、使用和传播的成果。
                 </p>
                 <p>
-                  从百万级公益筹款项目到国家级大学生创新训练计划，从实地调研与纪录片创作到互动网页产品，我持续在不同场景中训练分析、表达与交付能力。
+                  在证券营业部实习与保险机构治理研究中打磨分析能力，在山东支教、安徽调研和公益项目中学习协作。也用纪录片、研究报告、演示设计与网页产品，记录自己的观察和实践。
                 </p>
               </div>
               <div className="profile-meta">
@@ -274,8 +276,8 @@ export default function Home() {
           <div className="stats" aria-label="个人数据">
             <div><strong>3.605</strong><span>GPA / 4.0</span></div>
             <div><strong>20K<sup>+</sup></strong><span>内容全网观看</span></div>
-            <div><strong>80<sup>+</sup></strong><span>公益志愿小时</span></div>
-            <div><strong>60<sup>+</sup></strong><span>实地深度访谈</span></div>
+            <div><strong>192</strong><span>上一学年志愿服务 / 学时</span></div>
+            <div><strong>60<sup>+</sup></strong><span>参与团队实地访谈 / 人</span></div>
           </div>
         </div>
       </section>
@@ -288,26 +290,13 @@ export default function Home() {
             <p>学习、研究、公益与内容实践构成了我的能力坐标，也让我习惯在陌生问题中快速建立方法。</p>
           </div>
           <div className="timeline">
-            <article>
-              <time>2026 — 至今</time>
-              <div><h3>国家级大学生创新训练计划</h3><p>视觉设计 · 数字化平台建设 · 项目模型共创</p></div>
-              <span>01</span>
-            </article>
-            <article>
-              <time>2025 — 2026</time>
-              <div><h3>南开大学人工智能与 Python 课程</h3><p>课程助教 · 数据分析 · 实践项目指导</p></div>
-              <span>02</span>
-            </article>
-            <article>
-              <time>2025</time>
-              <div><h3>北京新阳光慈善基金会</h3><p>全媒体运营 · 项目运营 · 活动策划</p></div>
-              <span>03</span>
-            </article>
-            <article>
-              <time>2024 — 至今</time>
-              <div><h3>天津血液病病房志愿工作</h3><p>核心志愿者 · 志愿者培训 · 医患沟通</p></div>
-              <span>04</span>
-            </article>
+            {recentExperiences.map((experience, index) => (
+              <article key={experience.title}>
+                <time>{experience.date}</time>
+                <div><h3>{experience.title}</h3><p>{experience.role}</p><p className="timeline-detail">{experience.detail}</p></div>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -317,9 +306,11 @@ export default function Home() {
           <SectionTitle index="03" en="SELECTED WORK" zh="精选项目" />
           <div className="projects-heading" data-reveal>
             <h2>让作品<br />自己说话。</h2>
-            <p>Selected projects across digital product, education and documentary storytelling.</p>
+            <p>数字产品、影像创作与实地研究。<br />持续更新，最近整理于 2026 年 10 月。</p>
           </div>
 
+          <TeachingFeature />
+          <div className="selected-label"><span>SELECTED PROJECTS</span><span>数字产品与纪录片 / 2025—2026</span></div>
           <div className="project-list">
             {projects.map((project) => (
               <article
@@ -351,7 +342,10 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="work-archive" data-reveal>
+          <WorkCollection />
+          <details className="work-archive earlier-archive">
+            <summary><span>EARLIER WORK / 2025—2026</span><strong>泾县系列推送与支教延伸作品</strong><b aria-hidden="true">＋</b></summary>
+            <div className="earlier-archive-content">
             <div className="archive-heading">
               <div>
                 <span>FIELD NOTES · 2025</span>
@@ -424,7 +418,8 @@ export default function Home() {
                 </div>
               </a>
             </div>
-          </div>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -447,7 +442,7 @@ export default function Home() {
           </div>
           <div className="honors-line">
             <span>SELECTED HONORS</span>
-            <p>全国大学生网络文化节优秀奖 · 南开大学优秀助教 · “向光而行”优秀青年领袖 · 南开大学 10 公里马拉松商学院男子第一名</p>
+            <p>南开大学社会公益奖学金 · 全国大学生网络文化节优秀奖 · 南开大学优秀助教 · “向光而行”优秀青年领袖 · 南开大学 10 公里马拉松商学院男子第一名</p>
           </div>
         </div>
       </section>

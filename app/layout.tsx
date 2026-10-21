@@ -28,7 +28,7 @@ const notoSerifSC = Noto_Serif_SC({
 });
 
 const siteTitle = "张森 Sen Zhang｜个人作品集";
-const siteDescription = "南开大学会计学本科生张森的个人作品集：商业分析、内容传播与数字化产品。";
+const siteDescription = "南开大学会计学本科生张森的个人作品集：金融与数据研究、数字产品、纪录片、山东费县支教与安徽泾县实践、演示设计。";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();

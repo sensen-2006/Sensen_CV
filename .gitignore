@@ -48,3 +48,5 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+/新增资源/
+/*.flac
