@@ -2,45 +2,82 @@
 
 /* eslint-disable @next/next/no-img-element -- local optimized portfolio covers and slide images. */
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { archiveWorks, type PortfolioWork, type WorkCategory } from "./portfolio-data";
 
-const categories: ("全部" | WorkCategory)[] = ["全部", "影像", "研究报告", "演示设计", "专题推送"];
+const categories: ("全部" | WorkCategory)[] = ["全部", "数字产品", "影像", "研究报告", "演示设计", "专题推送"];
 
 function WorkViewer({ work, onClose }: { work: PortfolioWork; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [slide, setSlide] = useState(0);
+  const slides = work.slides;
+  const currentSrc = slides?.[slide];
+  const [loadedSrc, setLoadedSrc] = useState<string | undefined>(currentSrc);
+
   useEffect(() => {
     const element = dialog.current;
+    const video = videoRef.current;
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+      element?.close();
+    };
   }, []);
-  const slides = work.slides;
+
+  useEffect(() => {
+    if (!slides) return;
+    [slide + 1, slide - 1].forEach((idx) => {
+      const target = slides[idx];
+      if (!target) return;
+      const img = new window.Image();
+      img.src = target;
+    });
+  }, [slides, slide]);
+
+  const goToSlide = (next: number) => {
+    if (!slides || next === slide) return;
+    setSlide(next);
+  };
+
   return (
     <dialog ref={dialog} className="work-dialog" aria-labelledby="viewer-title" onClose={onClose}
       onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
       onKeyDown={(event) => {
         if (!slides) return;
-        if (event.key === "ArrowRight") { event.preventDefault(); setSlide((s) => Math.min(s + 1, slides.length - 1)); }
-        if (event.key === "ArrowLeft") { event.preventDefault(); setSlide((s) => Math.max(s - 1, 0)); }
+        if (event.key === "ArrowRight") { event.preventDefault(); goToSlide(Math.min(slide + 1, slides.length - 1)); }
+        if (event.key === "ArrowLeft") { event.preventDefault(); goToSlide(Math.max(slide - 1, 0)); }
       }}>
       <div className="viewer-shell">
         <header className="viewer-header">
           <div><span>{work.context}</span><h2 id="viewer-title">{work.title}</h2></div>
           <button type="button" autoFocus onClick={() => dialog.current?.close()} aria-label="关闭作品预览">关闭 ×</button>
         </header>
-        {work.video && <video controls playsInline preload="metadata" poster={work.image} src={work.video} aria-label={work.title}>
+        {work.video && <video ref={videoRef} controls autoPlay playsInline preload="metadata" poster={work.image} src={work.video} aria-label={work.title}>
           您的浏览器不支持内嵌视频。<a href={work.video}>打开视频文件</a>
         </video>}
-        {slides && <>
-          <img className="viewer-slide" src={slides[slide]} alt={`${work.title}，第 ${slide + 1} 页`} />
+        {slides && currentSrc && <>
+          <div className="viewer-stage">
+            <img
+              className={`viewer-slide ${loadedSrc !== currentSrc ? "is-loading" : ""}`}
+              src={currentSrc}
+              alt={`${work.title}，第 ${slide + 1} 页`}
+              onLoad={() => setLoadedSrc(currentSrc)}
+            />
+          </div>
           <div className="viewer-controls">
-            <button type="button" disabled={slide === 0} onClick={() => setSlide(slide - 1)}>← 上一页</button>
+            <button type="button" disabled={slide === 0} onClick={() => goToSlide(slide - 1)}>← 上一页</button>
             <span aria-live="polite">{String(slide + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
-            <button type="button" disabled={slide === slides.length - 1} onClick={() => setSlide(slide + 1)}>下一页 →</button>
+            <button type="button" disabled={slide === slides.length - 1} onClick={() => goToSlide(slide + 1)}>下一页 →</button>
           </div>
         </>}
         <p className="viewer-description">{work.description}</p>
         {work.video && <p className="viewer-fallback"><a href={work.video} target="_blank" rel="noreferrer">无法播放？在新窗口打开视频 ↗</a></p>}
+        {slides && work.href && <p className="viewer-fallback"><a href={work.href} target="_blank" rel="noreferrer">在新窗口打开完整 PDF ↗</a></p>}
       </div>
     </dialog>
   );
@@ -70,6 +107,34 @@ export function TeachingFeature() {
   );
 }
 
+function getTypeCoverMeta(work: PortfolioWork) {
+  switch (work.id) {
+    case "feixian-report":
+      return { eyebrow: "FIELD RESEARCH", title: <>教育<br />与乡村</>, variant: "" };
+    case "policy":
+      return { eyebrow: "POLICY BRIEF", title: <>人地<br />与资政</>, variant: "" };
+    case "double-hundred":
+      return { eyebrow: "TEAM PRESENTATION", title: <>双百团队<br />泾县汇报</>, variant: "deck-cover" };
+    case "bankmind-paper":
+      return { eyebrow: "RESEARCH PAPER", title: <>银账智核<br />研究论文</>, variant: "paper-cover" };
+    case "feixian-wiki":
+      return { eyebrow: "KNOWLEDGE BASE", title: <>费县支教<br />资源库</>, variant: "wiki-cover" };
+    default:
+      return { eyebrow: "FIELD RESEARCH", title: <>文旅<br />与共生</>, variant: "" };
+  }
+}
+
+function getCoverActionLabel(work: PortfolioWork) {
+  if (work.video) return "▶ 播放影片";
+  if (work.slides) return "展开幻灯片 ↗";
+  if (work.internalHref) return "查看专题 ↗";
+  if (work.category === "数字产品") return "访问产品 ↗";
+  if (work.category === "影像") return "观看影片 ↗";
+  if (work.category === "专题推送") return "阅读原文 ↗";
+  if (work.format.startsWith("DOCX")) return "下载报告 ↓";
+  return "打开 PDF ↗";
+}
+
 export default function WorkCollection() {
   const [category, setCategory] = useState<(typeof categories)[number]>("全部");
   const [expanded, setExpanded] = useState(false);
@@ -79,8 +144,8 @@ export default function WorkCollection() {
   return (
     <div className="work-collection" id="work-collection">
       <div className="collection-heading">
-        <div><span className="archive-eyebrow">WORK INDEX / 2026</span><h3>更多表达，<br /><em>同样认真。</em></h3></div>
-        <p>影像、文字和演示文稿，是我观察与表达的不同方式。按类型浏览，或打开作品细看。</p>
+        <div><span className="archive-eyebrow">WORK INDEX / 2025—2026</span><h3>更多表达，<br /><em>同样认真。</em></h3></div>
+        <p>数字产品、影像、研究报告、演示文稿与专题推送全部收录于此。按类型筛选，或点开细看。</p>
       </div>
       <div className="collection-toolbar">
         <div className="work-filters" role="group" aria-label="按作品类型筛选">
@@ -93,11 +158,16 @@ export default function WorkCollection() {
       </div>
       <div className="collection-grid">
         {visible.map((work) => {
+          const typeMeta = !work.image ? getTypeCoverMeta(work) : null;
           const content = <>
-            <div className={`collection-cover ${!work.image ? "type-cover" : ""} ${work.category === "研究报告" ? "report-cover" : ""}`}>
+            <div className={`collection-cover ${!work.image ? "type-cover" : ""} ${typeMeta?.variant ?? ""} ${work.slides ? "slide-cover" : ""} ${work.id === "children-poetry" ? "report-cover" : ""}`}>
               {work.image ? <img src={work.image} alt={`${work.title}作品预览`} loading="lazy" decoding="async" width="1200" height="675" /> :
-                <div aria-hidden="true"><span>FIELD RESEARCH</span><strong>{work.id === "feixian-report" ? <>教育<br />与乡村</> : <>文旅<br />与共生</>}</strong><small>{work.context}</small></div>}
-              <span className="cover-action">{work.video ? "▶ 播放影片" : work.slides ? "展开幻灯片 ↗" : work.category === "专题推送" ? "阅读原文 ↗" : work.format.startsWith("DOCX") ? "下载报告 ↓" : "打开 PDF ↗"}</span>
+                <div aria-hidden="true">
+                  <span>{typeMeta?.eyebrow}</span>
+                  <strong>{typeMeta?.title}</strong>
+                  <small>{work.context}</small>
+                </div>}
+              <span className="cover-action">{getCoverActionLabel(work)}</span>
             </div>
             <div className="collection-meta"><span>{work.category}</span><span>{work.context}</span></div>
             <h4>{work.title}</h4>
@@ -107,7 +177,9 @@ export default function WorkCollection() {
           return <article className="collection-card" key={work.id}>
             {work.video || work.slides
               ? <button type="button" className="work-open" onClick={() => setActiveWork(work)} aria-label={`预览${work.title}`}>{content}</button>
-              : <a href={work.href} target="_blank" rel="noreferrer" download={work.href?.endsWith(".docx") ? true : undefined}>{content}</a>}
+              : work.internalHref
+                ? <Link href={work.internalHref} prefetch={false}>{content}</Link>
+                : <a href={work.href} target="_blank" rel="noreferrer" download={work.href?.endsWith(".docx") ? true : undefined}>{content}</a>}
           </article>;
         })}
       </div>
